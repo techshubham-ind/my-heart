@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adity's Eternal Garden</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #ff4d6d;
+            --soft-pink: #fff0f3;
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: #fff;
+            color: #333;
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 1. FLOATING BUBBLE SYSTEM (The "Pop-ups") */
+        .bubble {
+            position: fixed;
+            background: rgba(255, 143, 163, 0.2);
+            border: 1px solid rgba(255, 143, 163, 0.4);
+            border-radius: 50%;
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 5;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0; transition: transform 0.3s, background 0.3s;
+            backdrop-filter: blur(2px);
+        }
+        .bubble:hover {
+            background: var(--accent);
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            transform: scale(1.2);
+        }
+
+        /* Lock Screen - Modern Fade */
+        #lock-screen {
+            position: fixed; inset: 0; background: white;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 10000; transition: 1.5s ease-in-out;
+        }
+        #lock-screen.unlocked { opacity: 0; pointer-events: none; transform: scale(1.1); }
+
+        .lock-card {
+            text-align: center; padding: 40px; border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.05); border: 1px solid #eee;
+        }
+        .lock-card h1 { font-family: 'Dancing Script'; font-size: 3rem; color: var(--accent); }
+        .lock-input {
+            padding: 12px 25px; border-radius: 50px; border: 2px solid var(--soft-pink);
+            width: 200px; outline: none; text-align: center; margin: 20px 0;
+        }
+
+        /* Main Layout */
+        .container { display: none; opacity: 0; transition: 2s; }
+        .hero { height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .hero h1 { font-family: 'Dancing Script'; font-size: 5.5rem; color: var(--accent); margin: 0; }
+
+        /* 2. COOL ARRANGEMENT WITH PERFECT CROP */
+        .gallery-container {
+            max-width: 1200px; margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px; padding: 20px;
+        }
+
+        .photo-card {
+            position: relative;
+            background: white;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border-radius: 20px;
+            transform: rotate(var(--r)); /* Randomized tilt */
+            transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0; transform: translateY(50px);
+        }
+        .photo-card.reveal { opacity: 1; transform: translateY(0) rotate(var(--r)); }
+        .photo-card:hover { transform: scale(1.05) rotate(0deg); z-index: 10; box-shadow: 0 20px 50px rgba(255,77,109,0.2); }
+
+        .img-box {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* Perfect Square Crop */
+            overflow: hidden;
+            border-radius: 12px;
+        }
+        .img-box img {
+            width: 100%; height: 100%; object-fit: cover; /* Forces centering/crop */
+        }
+
+        .caption {
+            margin-top: 15px; text-align: center;
+            font-family: 'Dancing Script'; font-size: 1.5rem; color: #555;
+        }
+
+        /* 3. THE LETTER */
+        .letter-wrap { padding: 100px 20px; text-align: center; }
+        .letter {
+            max-width: 600px; margin: 0 auto; background: #fffafb;
+            padding: 50px; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+            text-align: left; line-height: 1.8; font-size: 1.1rem;
+            border-left: 5px solid var(--accent); display: none;
+            animation: slideUp 1s forwards;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn-main {
+            background: var(--accent); color: white; border: none; padding: 15px 40px;
+            border-radius: 50px; cursor: pointer; font-size: 1rem; font-weight: 600;
+        }
+
+        footer { text-align: center; padding: 50px; opacity: 0.4; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <div id="lock-screen">
+        <div class="lock-card">
+            <h1>For Adity</h1>
+            <input type="password" id="passInput" class="lock-input" placeholder="Password...">
+            <br>
+            <button onclick="unlock()" class="btn-main">Open My Heart</button>
+        </div>
+    </div>
+
+    <div class="container" id="main">
+        <div class="hero">
+            <p style="letter-spacing: 5px;">A UNIVERSE FOR YOU</p>
+            <h1>My Adity</h1>
+            <p id="timer" style="font-weight: 600; color: var(--accent); margin-top: 20px;"></p>
+        </div>
+
+        <div class="gallery-container" id="gallery"></div>
+
+        <div class="letter-wrap">
+            <button class="btn-main" id="letterBtn" onclick="showLetter()">Click for My Final Message 💌</button>
+            <div class="letter" id="finalLetter">
+                <h2 style="font-family: 'Dancing Script'; color: var(--accent);">My Dearest Adity,</h2>
+                <p>
+                    Every time I look at the photos above, I am reminded of how lucky I am. Building this for you wasn't just a technical task—it was a way for me to show you that you are always on my mind. <br><br>
+                    You are the most beautiful part of my day, and the most precious person in my life. I promise to keep adding to our "gallery" of memories for as long as I live. <br><br>
+                    Yours and only yours,<br>
+                    <strong>Shubham Mahato</strong>
+                </p>
+            </div>
+        </div>
+
+        <footer>
+            Coded with love by Shubham Mahato | 2025
+        </footer>
+    </div>
+
+    <script>
+        const quotes = ["You are my world", "Best smile ever", "Forever yours", "My favorite person", "Life is better with you", "Always thinking of you"];
+        const bubbleWords = ["Love", "Adity", "Mine", "Perfect", "Angel", "Soulmate", "Queen", "Pure", "Life", "Heart", "Rare", "Best", "Forever"];
+
+        function unlock() {
+            if(document.getElementById('passInput').value.toLowerCase() === 'adity') {
+                document.getElementById('lock-screen').classList.add('unlocked');
+                document.getElementById('main').style.display = 'block';
+                setTimeout(() => { document.getElementById('main').style.opacity = '1'; }, 100);
+                startTimer();
+                createGallery();
+                createPopups();
+            }
+        }
+
+        // 1. DYNAMIC FLOATING POP-UPS (100 Bubbles)
+        function createPopups() {
+            for(let i=0; i<100; i++) {
+                const b = document.createElement('div');
+                b.className = 'bubble';
+                const size = Math.random() * 60 + 20;
+                b.style.width = size + 'px';
+                b.style.height = size + 'px';
+                
+                // Random position and movement
+                b.style.left = Math.random() * 100 + 'vw';
+                b.style.top = Math.random() * 100 + 'vh';
+                
+                b.innerText = bubbleWords[Math.floor(Math.random() * bubbleWords.length)];
+                
+                // Floating animation
+                const duration = Math.random() * 20 + 10;
+                b.animate([
+                    { transform: 'translate(0, 0)' },
+                    { transform: `translate(${Math.random()*200-100}px, ${Math.random()*200-100}px)` }
+                ], {
+                    duration: duration * 1000,
+                    iterations: Infinity,
+                    direction: 'alternate',
+                    easing: 'linear'
+                });
+
+                b.onclick = () => {
+                    b.style.background = '#ff4d6d';
+                    b.style.color = 'white';
+                    b.style.fontSize = '0.8rem';
+                };
+                document.body.appendChild(b);
+            }
+        }
+
+        // 2. COOL ARRANGEMENT & CROP
+        function createGallery() {
+            const container = document.getElementById('gallery');
+            for(let i=1; i<=26; i++) {
+                const card = document.createElement('div');
+                card.className = 'photo-card';
+                // Random rotation for "cool" polaroid look
+                card.style.setProperty('--r', (Math.random() * 6 - 3) + 'deg');
+                
+                card.innerHTML = `
+                    <div class="img-box">
+                        <img src="img${i}.png" loading="lazy">
+                    </div>
+                    <div class="caption">${quotes[i%6]}</div>
+                `;
+                container.appendChild(card);
+            }
+
+            // Scroll reveal
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('reveal'); });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.photo-card').forEach(c => observer.observe(c));
+        }
+
+        function showLetter() {
+            document.getElementById('letterBtn').style.display = 'none';
+            document.getElementById('finalLetter').style.display = 'block';
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        function startTimer() {
+            const start = new Date("March 12, 2025 00:00:00").getTime();
+            setInterval(() => {
+                const now = new Date().getTime();
+                const d = now - start;
+                const days = Math.floor(d/(1000*60*60*24));
+                const hours = Math.floor((d%(1000*60*60*24))/(1000*60*60));
+                const mins = Math.floor((d%(1000*60*60))/(1000*60));
+                const secs = Math.floor((d%(1000*60))/1000);
+                document.getElementById('timer').innerText = `${days} Days : ${hours} Hrs : ${mins} Min : ${secs} Sec`;
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
